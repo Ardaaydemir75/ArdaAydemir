@@ -177,7 +177,7 @@ Algemene statuscodes: `400` ongeldige invoer, `401` niet ingelogd, `403` ingelog
 1. Ik gaf Claude eerst **het lesmateriaal** mee: de Angular 22-cursus (deel 1 en 2), de todo-API uit de les (`server.js`, `database.sql`, `requests.http`), de Supabase-les en de examenopdracht. Zo volgt de code de stijl uit de les: services met `@Service()`, signals, Signal Forms, een proxy en geen RxJS.
 2. Ik liet Claude eerst **vragen stellen** over de opdracht, voor er code geschreven werd.
 3. Daarna werd alles stap voor stap gebouwd, met **één kleine commit per stap**.
-4. Ik startte de API en de app zelf op en testte ze met de verschillende rollen. Bij een extra review van de code kwamen nog 2 fouten boven, die daarna verbeterd werden (zie onderaan).
+4. Ik startte de API en de app zelf op en testte ze met de verschillende rollen. Ik paste zelf 2 dingen aan, en bij een extra review van de code kwamen nog 2 fouten boven, die daarna verbeterd werden (zie onderaan).
 
 ### Mijn 3 belangrijkste prompts
 
@@ -198,6 +198,20 @@ Waarom belangrijk: daardoor werd het SQLite, dat in Node 22 ingebouwd zit. De da
 > Lees het document zelf grondig en werk het hele examen uit: de rollen, de bedrijfsregels en de README. Werk met kleine commits.
 
 Waarom belangrijk: Claude haalde de rollen en bedrijfsregels zelf uit de opdracht en zette ze om in een datamodel (companies, datacenters, zalen, serverruimtes en een koppeltabel `badge_access` voor "niet elke badgeowner heeft toegang tot alle lokalen"), plus een apart scanner-endpoint met een eigen API-key.
+
+### Waar ik de code van de AI zelf heb aangepast
+
+**1. Het telefoonnummer werd niet gecontroleerd**
+
+- **Bestand:** `badge-api/src/routes/badge-owners.js`, de functie `readOwner()`
+- **Probleem:** de AI-code controleerde bij het telefoonnummer enkel de lengte. Je kon er dus van alles in zetten, bv. `abc` of HTML-code zoals `<b>`.
+- **Mijn aanpassing:** de server laat nu enkel cijfers, spaties en `+` toe (`/^[+0-9 ]+$/`). Anders antwoordt hij `400` met een duidelijke melding. Leeg blijft toegelaten, want het veld is optioneel. Ik zette de controle op de server en niet enkel in Angular, omdat iemand de API ook rechtstreeks kan aanspreken.
+
+**2. Te weinig badgeowners per pagina**
+
+- **Bestand:** `badge-app/src/app/services/badge-owner-store.ts`, `pageSize`
+- **Probleem:** de lijst toonde maar 10 badgeowners per pagina. Security en de NOC bekijken badges van alle companies, en moesten daardoor veel doorklikken.
+- **Mijn aanpassing:** `pageSize` van 10 naar 20. De API laat tot 100 rijen per request toe, dus dat kan zonder aanpassing aan de server.
 
 ### Fouten in de AI-code, gevonden bij de review en verbeterd
 
