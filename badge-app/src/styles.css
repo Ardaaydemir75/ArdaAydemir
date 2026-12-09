@@ -75,6 +75,8 @@ th, td { text-align: left; padding: 0.6rem 0.7rem; border-bottom: 1px solid var(
 th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
 tbody tr:hover { background: #f8f9fb; }
 .empty { color: var(--muted); text-align: center; padding: 2rem; }
+td code { white-space: nowrap; }
+td .actions { flex-wrap: nowrap; justify-content: flex-end; }
 
 /* Statuslabels */
 .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
@@ -85,7 +87,7 @@ tbody tr:hover { background: #f8f9fb; }
 .pill.neutral { background: #eef0f3; color: var(--muted); }
 
 /* Toolbar boven een lijst */
-.toolbar { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
+.toolbar { display: flex; flex-direction: row; gap: 0.6rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
 .toolbar label { min-width: 160px; }
 .toolbar .grow { flex: 1; min-width: 220px; }
 

@@ -104,10 +104,10 @@ import { InfraStore } from '../../services/infra-store';
                 <td>{{ room.companyName }}</td>
                 <td>{{ room.datacenterName }}</td>
                 <td>{{ room.hallName }}</td>
-                <td class="actions">
+                <td><div class="actions">
                   <button class="secondary small" (click)="addScanner(room.id, room.name)">+ Scanner</button>
                   <button class="danger small" (click)="run(infra.removeRoom(room.id))">Verwijderen</button>
-                </td>
+                </div></td>
               </tr>
             }
           </tbody>

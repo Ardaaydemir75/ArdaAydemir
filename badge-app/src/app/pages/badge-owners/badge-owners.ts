@@ -83,7 +83,7 @@ import { StatusBadge } from '../../components/status-badge/status-badge';
                   @if (owner.validUntil) { – {{ owner.validUntil | date: 'dd/MM/yyyy' }} }
                 </td>
                 <td><app-status-badge [status]="owner.status" /></td>
-                <td class="actions">
+                <td><div class="actions">
                   <a class="button secondary small" [routerLink]="['/badge-owners', owner.id]">Bekijken</a>
                   @if (canManage()) {
                     <button class="small" [class.danger]="!owner.blocked" [class.secondary]="owner.blocked"
@@ -91,7 +91,7 @@ import { StatusBadge } from '../../components/status-badge/status-badge';
                       {{ owner.blocked ? 'Deblokkeren' : 'Blokkeren' }}
                     </button>
                   }
-                </td>
+                </div></td>
               </tr>
             } @empty {
               <tr><td colspan="7" class="empty">{{ store.loading() ? 'Laden…' : 'Geen badgeowners gevonden' }}</td></tr>

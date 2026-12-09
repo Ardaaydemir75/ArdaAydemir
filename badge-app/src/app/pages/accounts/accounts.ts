@@ -82,12 +82,12 @@ import { Account, Role, ROLE_LABELS } from '../../models/user';
               <td>{{ account.email }}</td>
               <td><span class="pill neutral">{{ roleLabel(account.role) }}</span></td>
               <td>{{ account.companyName ?? '—' }}</td>
-              <td class="actions">
+              <td><div class="actions">
                 <button class="secondary small" (click)="edit(account)">Wijzigen</button>
                 @if (account.id !== auth.user()?.id) {
                   <button class="danger small" (click)="remove(account)">Verwijderen</button>
                 }
-              </td>
+              </div></td>
             </tr>
           } @empty {
             <tr><td colspan="5" class="empty">Nog geen accounts</td></tr>
