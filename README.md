@@ -163,3 +163,57 @@ Algemene statuscodes: `400` ongeldige invoer, `401` niet ingelogd, `403` ingelog
 - **Scanner-keys** worden enkel als SHA-256-hash bewaard.
 - **Foutmeldingen** van de database of de server gaan naar de terminal, de client krijgt een algemene melding.
 - **SQLite** met `foreign_keys = ON`, WAL-modus en één verbinding voor de hele app.
+
+## AI-logboek
+
+### Gebruikte AI-tools
+
+| Tool | Waarvoor |
+|---|---|
+| **Claude** (Anthropic), in de Claude-app met toegang tot mijn projectmap | Het datamodel uitwerken, de Express-API en de Angular-app opzetten, testen in de browser, de README schrijven en bronnen zoeken voor de open vragen |
+
+### Mijn werkwijze
+
+1. Ik gaf Claude eerst **het lesmateriaal** mee: de Angular 22-cursus (deel 1 en 2), de todo-API uit de les (`server.js`, `database.sql`, `requests.http`), de Supabase-les en de examenopdracht. Zo volgt de code de stijl uit de les: services met `@Service()`, signals, Signal Forms, een proxy en geen RxJS.
+2. Ik liet Claude eerst **vragen stellen** over de opdracht, voor er code geschreven werd.
+3. Daarna werd alles stap voor stap gebouwd, met **één kleine commit per stap**.
+4. Ik startte de API en de app zelf op, testte ze met de verschillende rollen, en las de code na. Daarbij vond ik 2 fouten, die ik zelf verbeterde (zie onderaan).
+
+### Mijn 3 belangrijkste prompts
+
+**1. De startprompt**
+
+> Lees de examenopdracht in bijlage heel goed door. Ik heb ook het lesmateriaal toegevoegd (de Angular 22-cursus deel 1 en 2, de todo-API en de Supabase-les). We moeten een REST API en een Angular-app bouwen met de nieuwste versie van Angular, met services en zonder RxJS, zoals in de les. Stel mij eerst al je vragen voor je begint.
+
+Waarom belangrijk: door het lesmateriaal mee te geven, gebruikt Claude dezelfde patronen als in de cursus (`api()` en `sendJson()`, de cookie-login met `GET /me`, de guard met `await auth.loadMe()`) in plaats van oudere Angular-code met NgModules of RxJS.
+
+**2. De keuze van de database**
+
+> We kunnen XAMPP gebruiken, maar gaat de lesgever dat hebben? Is het niet beter om iets makkelijkers te doen?
+
+Waarom belangrijk: daardoor werd het SQLite, dat in Node 22 ingebouwd zit. De database is een bestand dat bij de eerste start vanzelf aangemaakt en gevuld wordt. De lesgever hoeft dus geen MySQL te installeren of een SQL-script uit te voeren: `npm install` en `npm run dev` is genoeg.
+
+**3. Het volledige examen uitwerken**
+
+> Lees het document zelf grondig en werk het hele examen uit: de rollen, de bedrijfsregels en de README. Werk met kleine commits.
+
+Waarom belangrijk: Claude haalde de rollen en bedrijfsregels zelf uit de opdracht en zette ze om in een datamodel (companies, datacenters, zalen, serverruimtes en een koppeltabel `badge_access` voor "niet elke badgeowner heeft toegang tot alle lokalen"), plus een apart scanner-endpoint met een eigen API-key.
+
+### Waar ik de code van de AI zelf heb aangepast
+
+**1. Een gewijzigd e-mailadres werd niet doorgegeven aan de login**
+
+- **Bestand:** `badge-api/src/routes/badge-owners.js`, de route `PUT /badge-owners/:id`
+- **Probleem:** een badgeowner kan een login hebben (een rij in `users`). Als een client het e-mailadres van die badgeowner wijzigde, paste de AI-code enkel `badge_owners.email` aan, niet `users.email`. De badgeowner kon daarna niet inloggen met zijn nieuwe adres, terwijl dat wel op zijn badge stond.
+- **Mijn aanpassing:** als de badgeowner een `user_id` heeft, wordt in dezelfde transactie ook `users.email` aangepast. Bestaat dat adres al als login, dan geeft de API `409`.
+
+**2. De standaarddatum in het formulier was soms gisteren**
+
+- **Bestand:** `badge-app/src/app/pages/badge-owner-form/badge-owner-form.ts`, de functie `today()`
+- **Probleem:** de AI gebruikte `new Date().toISOString()`. Dat geeft de datum in UTC. Tussen middernacht en 1 uur 's nachts (2 uur in de zomer) is het in België al de volgende dag, maar in UTC nog niet. Wie dan een badge aanmaakte, kreeg "geldig vanaf gisteren" als standaardwaarde. De API rekent wel met de Belgische datum (`todayInBelgium()` in `db.js`), dus frontend en backend waren het niet eens.
+- **Mijn aanpassing:** `today()` gebruikt nu dezelfde aanpak als de API: `Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' })`.
+
+### Wat ik leerde
+
+- AI-code die werkt, is nog geen correcte code. Beide fouten gaven geen foutmelding, en je ziet ze enkel als je nadenkt over randgevallen (een e-mailadres wijzigen, tijdzones).
+- Het loont om de AI eerst lesmateriaal te geven en vragen te laten stellen. Anders krijg je code in een andere stijl dan in de les.
