@@ -1,0 +1,210 @@
+### Testrequests voor de badge-API
+### Open dit bestand in VS Code met de extensie REST Client en klik op "Send Request".
+### De cookie van een login wordt automatisch onthouden voor de volgende requests.
+### Tip: zet de testdata terug met `npm run seed`.
+
+@base = http://localhost:3000
+
+### ---------- Inloggen ----------
+
+### Fout wachtwoord (verwacht: 401)
+POST {{base}}/login
+Content-Type: application/json
+
+{ "email": "superadmin@badgeapp.be", "password": "fout" }
+
+### Login als superadmin (verwacht: 200 + cookie)
+POST {{base}}/login
+Content-Type: application/json
+
+{ "email": "superadmin@badgeapp.be", "password": "Superadmin123!" }
+
+### Wie ben ik? (verwacht: 200)
+GET {{base}}/me
+
+### ---------- Infrastructuur (superadmin) ----------
+
+### Alle companies
+GET {{base}}/companies
+
+### Nieuwe company (verwacht: 201)
+POST {{base}}/companies
+Content-Type: application/json
+
+{ "name": "Initech", "vatNumber": "BE0111222333" }
+
+### Dezelfde naam nog eens (verwacht: 409)
+POST {{base}}/companies
+Content-Type: application/json
+
+{ "name": "Initech" }
+
+### Datacenters met hun zalen
+GET {{base}}/datacenters
+
+### Serverruimtes, gefilterd op company
+GET {{base}}/rooms?companyId=1
+
+### Nieuwe serverruimte (verwacht: 201)
+POST {{base}}/rooms
+Content-Type: application/json
+
+{ "name": "Acme Rack C", "hallId": 2, "companyId": 1 }
+
+### Company verwijderen die nog gebruikt wordt (verwacht: 409)
+DELETE {{base}}/companies/1
+
+### Scanner toevoegen aan ruimte 1 (verwacht: 201, de apiKey zie je maar één keer)
+POST {{base}}/rooms/1/scanners
+Content-Type: application/json
+
+{ "name": "Extra scanner Rack A" }
+
+### ---------- Accounts ----------
+
+### Alle accounts (superadmin) of enkel clients (NOC)
+GET {{base}}/users
+
+### Nieuwe client voor Globex (verwacht: 201)
+POST {{base}}/users
+Content-Type: application/json
+
+{ "email": "nieuw@globex.be", "name": "Nieuwe Client", "password": "Welkom123!", "role": "client", "companyId": 2 }
+
+### ---------- Badgeowners ----------
+
+### Lijst met zoeken, filteren en paginatie
+GET {{base}}/badge-owners?search=acme&status=active&limit=10&offset=0
+
+### Eén badgeowner met zijn ruimtes
+GET {{base}}/badge-owners/1
+
+### Tijdelijke badgeowner met login en 2 ruimtes (verwacht: 201)
+POST {{base}}/badge-owners
+Content-Type: application/json
+
+{
+  "companyId": 1,
+  "firstName": "Kim",
+  "lastName": "Vermeulen",
+  "email": "kim@techfix.be",
+  "phone": "+32 470 00 00 00",
+  "type": "temporary",
+  "validFrom": "2026-12-09",
+  "validUntil": "2026-12-31",
+  "roomIds": [1, 2],
+  "password": "Welkom123!"
+}
+
+### Tijdelijk zonder einddatum (verwacht: 400)
+POST {{base}}/badge-owners
+Content-Type: application/json
+
+{ "companyId": 1, "firstName": "A", "lastName": "B", "email": "a@b.be", "type": "temporary", "validFrom": "2026-12-09" }
+
+### Badge blokkeren (verwacht: 200, status "blocked")
+PATCH {{base}}/badge-owners/2/status
+Content-Type: application/json
+
+{ "blocked": true }
+
+### Ruimtes vervangen (idempotent: twee keer sturen geeft hetzelfde resultaat)
+PUT {{base}}/badge-owners/2/rooms
+Content-Type: application/json
+
+{ "roomIds": [1, 3] }
+
+### Verwijderen (verwacht: 204, een tweede keer 404)
+DELETE {{base}}/badge-owners/3
+
+### Toegangslogs
+GET {{base}}/access-logs?limit=20
+
+### ---------- Rollen testen ----------
+
+### Login als client van Acme
+POST {{base}}/login
+Content-Type: application/json
+
+{ "email": "client@acme.be", "password": "Client123!" }
+
+### Enkel badgeowners van Acme (Globex staat er niet tussen)
+GET {{base}}/badge-owners
+
+### Badgeowner van Globex opvragen (verwacht: 404, we verklappen niet dat hij bestaat)
+GET {{base}}/badge-owners/6
+
+### Ruimte van Globex geven aan een Acme-badge (verwacht: 400)
+PUT {{base}}/badge-owners/1/rooms
+Content-Type: application/json
+
+{ "roomIds": [4] }
+
+### Login als security
+POST {{base}}/login
+Content-Type: application/json
+
+{ "email": "security@badgeapp.be", "password": "Security123!" }
+
+### Security mag lezen (verwacht: 200)
+GET {{base}}/badge-owners?status=blocked
+
+### ... maar niet aanpassen (verwacht: 403)
+PATCH {{base}}/badge-owners/1/status
+Content-Type: application/json
+
+{ "blocked": true }
+
+### Login als badgeowner
+POST {{base}}/login
+Content-Type: application/json
+
+{ "email": "jan.peeters@acme.be", "password": "Badge123!" }
+
+### Mijn badge
+GET {{base}}/me/badge
+
+### Mijn telefoonnummer aanpassen (verwacht: 200)
+PATCH {{base}}/me/badge
+Content-Type: application/json
+
+{ "phone": "+32 499 12 34 56" }
+
+### Mijn einddatum aanpassen (verwacht: 400, dat mag je niet zelf)
+PATCH {{base}}/me/badge
+Content-Type: application/json
+
+{ "validUntil": "2099-12-31" }
+
+### Uitloggen (verwacht: 204)
+POST {{base}}/logout
+
+### ---------- Scanner (geen login, maar een API-key) ----------
+
+### Jan aan Acme Rack A (verwacht: access true)
+POST {{base}}/scan
+X-Scanner-Key: scn_demo_acme_antwerpen_a
+Content-Type: application/json
+
+{ "badgeNumber": "BDG-000001" }
+
+### Verlopen tijdelijke badge (verwacht: access false, reason expired)
+POST {{base}}/scan
+X-Scanner-Key: scn_demo_acme_antwerpen_a
+Content-Type: application/json
+
+{ "badgeNumber": "BDG-000004" }
+
+### Badge van Globex aan een deur van Acme (verwacht: access false, reason no_access)
+POST {{base}}/scan
+X-Scanner-Key: scn_demo_acme_antwerpen_a
+Content-Type: application/json
+
+{ "badgeNumber": "BDG-000006" }
+
+### Onbekende scanner (verwacht: 401)
+POST {{base}}/scan
+X-Scanner-Key: verkeerde-key
+Content-Type: application/json
+
+{ "badgeNumber": "BDG-000001" }
