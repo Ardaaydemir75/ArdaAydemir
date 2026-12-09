@@ -51,6 +51,12 @@ Content-Type: application/json
 
 { "name": "Acme Rack C", "hallId": 2, "companyId": 1 }
 
+### Ruimte met badges aan een andere company geven (verwacht: 409)
+PUT {{base}}/rooms/1
+Content-Type: application/json
+
+{ "name": "Acme Rack A", "hallId": 1, "companyId": 2 }
+
 ### Company verwijderen die nog gebruikt wordt (verwacht: 409)
 DELETE {{base}}/companies/1
 

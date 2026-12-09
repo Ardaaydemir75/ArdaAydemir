@@ -4,7 +4,7 @@
 import { Router } from 'express';
 import { db } from '../db.js';
 import { authenticate, allow } from '../auth.js';
-import { id, notFound, text } from '../http.js';
+import { HttpError, id, notFound, text } from '../http.js';
 
 export const infraRouter = Router();
 const staff = ['superadmin', 'noc', 'security'];
@@ -135,6 +135,14 @@ infraRouter.post('/rooms', authenticate, allow('superadmin'), (req, res) => {
 infraRouter.put('/rooms/:id', authenticate, allow('superadmin'), (req, res) => {
   const roomId = id(req.params.id);
   const room = readRoom(req.body);
+  // Een ruimte naar een andere company verhuizen terwijl er nog badges toegang toe hebben, zou die badges
+  // (van de oude company) toegang geven tot de ruimte van de nieuwe company. Daarom weigeren we dat.
+  const current = db.prepare('SELECT company_id AS companyId FROM server_rooms WHERE id = ?').get(roomId);
+  if (!current) throw notFound('Serverruimte niet gevonden');
+  const hasAccess = db.prepare('SELECT 1 FROM badge_access WHERE server_room_id = ? LIMIT 1').get(roomId);
+  if (current.companyId !== room.companyId && hasAccess) {
+    throw new HttpError(409, 'Er hebben nog badges toegang tot deze ruimte. Haal die toegang eerst weg voor je de ruimte aan een andere company geeft.');
+  }
   const result = db.prepare('UPDATE server_rooms SET name = ?, hall_id = ?, company_id = ? WHERE id = ?')
     .run(room.name, room.hallId, room.companyId, roomId);
   if (result.changes === 0) throw notFound('Serverruimte niet gevonden');
