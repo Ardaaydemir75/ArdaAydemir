@@ -183,12 +183,19 @@ badgeOwnersRouter.post('/badge-owners', authenticate, allow(...MANAGERS), (req, 
 badgeOwnersRouter.put('/badge-owners/:id', authenticate, allow(...MANAGERS), (req, res) => {
   const existing = findVisibleOwner(req);
   const owner = readOwner(req.body);
-  db.prepare(`
-    UPDATE badge_owners
-    SET first_name = ?, last_name = ?, email = ?, phone = ?, type = ?, valid_from = ?, valid_until = ?,
-        updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
-    WHERE id = ?`)
-    .run(owner.firstName, owner.lastName, owner.email, owner.phone, owner.type, owner.validFrom, owner.validUntil, existing.id);
+  transaction(() => {
+    db.prepare(`
+      UPDATE badge_owners
+      SET first_name = ?, last_name = ?, email = ?, phone = ?, type = ?, valid_from = ?, valid_until = ?,
+          updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+      WHERE id = ?`)
+      .run(owner.firstName, owner.lastName, owner.email, owner.phone, owner.type, owner.validFrom, owner.validUntil, existing.id);
+    // Kan deze badgeowner inloggen? Dan is zijn e-mailadres ook zijn login: mee aanpassen.
+    // Bestaat dat adres al als login, dan weigert de UNIQUE en geeft server.js een 409.
+    if (existing.userId) {
+      db.prepare('UPDATE users SET email = ? WHERE id = ?').run(owner.email, existing.userId);
+    }
+  });
   res.json(getOwner(existing.id));
 });
 
