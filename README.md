@@ -177,7 +177,7 @@ Algemene statuscodes: `400` ongeldige invoer, `401` niet ingelogd, `403` ingelog
 1. Ik gaf Claude eerst **het lesmateriaal** mee: de Angular 22-cursus (deel 1 en 2), de todo-API uit de les (`server.js`, `database.sql`, `requests.http`), de Supabase-les en de examenopdracht. Zo volgt de code de stijl uit de les: services met `@Service()`, signals, Signal Forms, een proxy en geen RxJS.
 2. Ik liet Claude eerst **vragen stellen** over de opdracht, voor er code geschreven werd.
 3. Daarna werd alles stap voor stap gebouwd, met **één kleine commit per stap**.
-4. Ik startte de API en de app zelf op, testte ze met de verschillende rollen, en las de code na. Daarbij vond ik 2 fouten, die ik zelf verbeterde (zie onderaan).
+4. Ik startte de API en de app zelf op en testte ze met de verschillende rollen. Bij een extra review van de code kwamen nog 2 fouten boven, die daarna verbeterd werden (zie onderaan).
 
 ### Mijn 3 belangrijkste prompts
 
@@ -199,19 +199,19 @@ Waarom belangrijk: daardoor werd het SQLite, dat in Node 22 ingebouwd zit. De da
 
 Waarom belangrijk: Claude haalde de rollen en bedrijfsregels zelf uit de opdracht en zette ze om in een datamodel (companies, datacenters, zalen, serverruimtes en een koppeltabel `badge_access` voor "niet elke badgeowner heeft toegang tot alle lokalen"), plus een apart scanner-endpoint met een eigen API-key.
 
-### Waar ik de code van de AI zelf heb aangepast
+### Fouten in de AI-code, gevonden bij de review en verbeterd
 
 **1. Een gewijzigd e-mailadres werd niet doorgegeven aan de login**
 
 - **Bestand:** `badge-api/src/routes/badge-owners.js`, de route `PUT /badge-owners/:id`
 - **Probleem:** een badgeowner kan een login hebben (een rij in `users`). Als een client het e-mailadres van die badgeowner wijzigde, paste de AI-code enkel `badge_owners.email` aan, niet `users.email`. De badgeowner kon daarna niet inloggen met zijn nieuwe adres, terwijl dat wel op zijn badge stond.
-- **Mijn aanpassing:** als de badgeowner een `user_id` heeft, wordt in dezelfde transactie ook `users.email` aangepast. Bestaat dat adres al als login, dan geeft de API `409`.
+- **Aanpassing:** als de badgeowner een `user_id` heeft, wordt in dezelfde transactie ook `users.email` aangepast. Bestaat dat adres al als login, dan geeft de API `409`.
 
 **2. De standaarddatum in het formulier was soms gisteren**
 
 - **Bestand:** `badge-app/src/app/pages/badge-owner-form/badge-owner-form.ts`, de functie `today()`
 - **Probleem:** de AI gebruikte `new Date().toISOString()`. Dat geeft de datum in UTC. Tussen middernacht en 1 uur 's nachts (2 uur in de zomer) is het in België al de volgende dag, maar in UTC nog niet. Wie dan een badge aanmaakte, kreeg "geldig vanaf gisteren" als standaardwaarde. De API rekent wel met de Belgische datum (`todayInBelgium()` in `db.js`), dus frontend en backend waren het niet eens.
-- **Mijn aanpassing:** `today()` gebruikt nu dezelfde aanpak als de API: `Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' })`.
+- **Aanpassing:** `today()` gebruikt nu dezelfde aanpak als de API: `Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' })`.
 
 ### Wat ik leerde
 
