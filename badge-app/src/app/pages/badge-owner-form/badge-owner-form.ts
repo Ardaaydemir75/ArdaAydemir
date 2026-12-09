@@ -6,9 +6,10 @@ import { BadgeOwnerStore } from '../../services/badge-owner-store';
 import { InfraStore } from '../../services/infra-store';
 import { BadgeOwnerInput, BadgeType } from '../../models/badge-owner';
 
-// Vandaag als JJJJ-MM-DD, voor de standaardwaarde van "geldig vanaf"
+// Vandaag als JJJJ-MM-DD in Belgische tijd, voor de standaardwaarde van "geldig vanaf".
+// Niet toISOString(): dat geeft de datum in UTC, en tussen middernacht en 1 uur (2 uur in de zomer) is dat nog gisteren.
 function today() {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date());
 }
 
 // Eén pagina voor aanmaken (/badge-owners/new) en wijzigen (/badge-owners/:id/edit)
