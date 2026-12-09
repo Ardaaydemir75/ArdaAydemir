@@ -11,7 +11,7 @@ De API voorziet ook de **entry point scanners** van gegevens: een scanner stuurt
 
 ## Opstarten
 
-**Nodig:** Node.js **22.13 of hoger** (bv. de huidige LTS-versie, Node 24). Verder niets: de database is SQLite en wordt automatisch aangemaakt als bestand. Je hebt dus geen MySQL of XAMPP nodig.
+**Nodig:** Node.js **22.22.3 of hoger**, of **24.15.0 of hoger** (de huidige LTS-versie). Dat is wat Angular 22 vraagt; de API zelf werkt vanaf Node 22.13. Verder niets: de database is SQLite en wordt automatisch aangemaakt als bestand. Je hebt dus geen MySQL of XAMPP nodig.
 
 **Terminal 1: de API**
 
@@ -90,6 +90,7 @@ Algemene statuscodes: `400` ongeldige invoer, `401` niet ingelogd, `403` ingelog
 
 | Methode | URL | Body | Statuscodes | Wie |
 |---|---|---|---|---|
+| GET | `/health` | – | 200 `{ status: "ok" }` | iedereen (controle of de API draait) |
 | POST | `/login` | `{ email, password }` | 200 (cookie gezet), 400, 401, 429 | iedereen |
 | POST | `/logout` | – | 204 | iedereen |
 | GET | `/me` | – | 200, 401 | ingelogd |
@@ -102,7 +103,7 @@ Algemene statuscodes: `400` ongeldige invoer, `401` niet ingelogd, `403` ingelog
 | GET | `/badge-owners?search=&status=&type=&companyId=&limit=&offset=` | – | 200 `{ items, total, limit, offset }`, 401, 403 | superadmin, NOC, security, client (eigen company) |
 | GET | `/badge-owners/:id` | – | 200 (met `rooms`), 401, 403, 404 | idem |
 | POST | `/badge-owners` | `{ companyId*, firstName, lastName, email, phone?, type, validFrom, validUntil?, roomIds?, password? }` | 201, 400, 401, 403, 409 | superadmin, NOC, client |
-| PUT | `/badge-owners/:id` | `{ firstName, lastName, email, phone?, type, validFrom, validUntil? }` | 200, 400, 401, 403, 404 | superadmin, NOC, client |
+| PUT | `/badge-owners/:id` | `{ firstName, lastName, email, phone?, type, validFrom, validUntil? }` | 200, 400, 401, 403, 404, 409 (e-mailadres al in gebruik als login) | superadmin, NOC, client |
 | PATCH | `/badge-owners/:id/status` | `{ blocked: true \| false }` | 200, 400, 401, 403, 404 | superadmin, NOC, client |
 | PUT | `/badge-owners/:id/rooms` | `{ roomIds: [1, 2] }` | 200, 400, 401, 403, 404 | superadmin, NOC, client |
 | DELETE | `/badge-owners/:id` | – | 204, 401, 403, 404 | superadmin, NOC, client |
@@ -136,7 +137,7 @@ Algemene statuscodes: `400` ongeldige invoer, `401` niet ingelogd, `403` ingelog
 | DELETE | `/halls/:id` | – | 204, 401, 403, 404, 409 | superadmin |
 | GET | `/rooms?companyId=` | – | 200, 401, 403 | superadmin, NOC, security, client (eigen) |
 | POST | `/rooms` | `{ name, hallId, companyId }` | 201, 400, 401, 403, 409 | superadmin |
-| PUT | `/rooms/:id` | `{ name, hallId, companyId }` | 200, 400, 401, 403, 404, 409 | superadmin |
+| PUT | `/rooms/:id` | `{ name, hallId, companyId }` | 200, 400, 401, 403, 404, 409 (andere company terwijl er nog badges toegang hebben) | superadmin |
 | DELETE | `/rooms/:id` | – | 204, 401, 403, 404 | superadmin |
 
 ### Scanners en toegangslog
@@ -177,7 +178,7 @@ Algemene statuscodes: `400` ongeldige invoer, `401` niet ingelogd, `403` ingelog
 1. Ik gaf Claude eerst **het lesmateriaal** mee: de Angular 22-cursus (deel 1 en 2), de todo-API uit de les (`server.js`, `database.sql`, `requests.http`), de Supabase-les en de examenopdracht. Zo volgt de code de stijl uit de les: services met `@Service()`, signals, Signal Forms, een proxy en geen RxJS.
 2. Ik liet Claude eerst **vragen stellen** over de opdracht, voor er code geschreven werd.
 3. Daarna werd alles stap voor stap gebouwd, met **één kleine commit per stap**.
-4. Ik startte de API en de app zelf op en testte ze met de verschillende rollen. Ik paste zelf 2 dingen aan, en bij een extra review van de code kwamen nog 2 fouten boven, die daarna verbeterd werden (zie onderaan).
+4. Ik startte de API en de app zelf op en testte ze met de verschillende rollen. Ik paste zelf 2 dingen aan, en bij extra reviews van de code kwamen nog 4 fouten boven, die daarna verbeterd werden (zie onderaan).
 
 ### Mijn 3 belangrijkste prompts
 
@@ -227,7 +228,19 @@ Waarom belangrijk: Claude haalde de rollen en bedrijfsregels zelf uit de opdrach
 - **Probleem:** de AI gebruikte `new Date().toISOString()`. Dat geeft de datum in UTC. Tussen middernacht en 1 uur 's nachts (2 uur in de zomer) is het in België al de volgende dag, maar in UTC nog niet. Wie dan een badge aanmaakte, kreeg "geldig vanaf gisteren" als standaardwaarde. De API rekent wel met de Belgische datum (`todayInBelgium()` in `db.js`), dus frontend en backend waren het niet eens.
 - **Aanpassing:** `today()` gebruikt nu dezelfde aanpak als de API: `Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' })`.
 
+**3. Oude badges hielden toegang als een ruimte van company veranderde**
+
+- **Bestand:** `badge-api/src/routes/infra.js`, de route `PUT /rooms/:id`
+- **Probleem:** als de superadmin een serverruimte van Acme aan Globex gaf, bleven de rijen in `badge_access` van de Acme-badges gewoon staan. De scanner kijkt naar die koppeling, dus Acme-medewerkers konden daarna binnen in de ruimte van Globex.
+- **Aanpassing:** de API weigert nu een wissel van company zolang er nog badges toegang hebben tot die ruimte (`409`, met uitleg). Eerst de toegang weghalen, dan pas de ruimte overzetten. Hernoemen of een ruimte zonder badges verplaatsen blijft gewoon werken.
+
+**4. Mijn controle op het telefoonnummer zat maar op één plaats**
+
+- **Bestand:** `badge-api/src/routes/badge-owners.js`, de route `PATCH /me/badge`
+- **Probleem:** mijn eigen aanpassing (enkel cijfers, spaties en `+`) zat in `readOwner()`. Die wordt gebruikt als een beheerder of client een badgeowner aanmaakt of wijzigt. Maar als de badgeowner zelf zijn telefoonnummer aanpaste via `PATCH /me/badge`, werd enkel de lengte gecontroleerd.
+- **Aanpassing:** dezelfde controle staat nu ook in `PATCH /me/badge`, zodat de regel overal geldt.
+
 ### Wat ik leerde
 
-- AI-code die werkt, is nog geen correcte code. Beide fouten gaven geen foutmelding, en je ziet ze enkel als je nadenkt over randgevallen (een e-mailadres wijzigen, tijdzones).
+- AI-code die werkt, is nog geen correcte code. Geen van die fouten gaf een foutmelding, en je ziet ze enkel als je nadenkt over randgevallen (een e-mailadres wijzigen, tijdzones, een ruimte die van company verandert).
 - Het loont om de AI eerst lesmateriaal te geven en vragen te laten stellen. Anders krijg je code in een andere stijl dan in de les.
