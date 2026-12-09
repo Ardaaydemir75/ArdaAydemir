@@ -67,10 +67,12 @@ export function allow(...roles) {
   };
 }
 
-// Maximaal 10 loginpogingen per 15 minuten per IP-adres: tegen het raden van wachtwoorden.
+// Maximaal 10 mislukte loginpogingen per 15 minuten per IP-adres: tegen het raden van wachtwoorden.
+// Geslaagde logins tellen niet mee, zo kan je gerust wisselen tussen accounts.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
+  skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { error: 'Te veel loginpogingen. Probeer het over 15 minuten opnieuw.' },
