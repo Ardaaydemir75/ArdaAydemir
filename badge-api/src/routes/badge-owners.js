@@ -252,6 +252,7 @@ badgeOwnersRouter.patch('/me/badge', authenticate, allow('badgeowner'), (req, re
   const firstName = 'firstName' in req.body ? text(req.body, 'firstName', { max: 100 }) : badge.firstName;
   const lastName = 'lastName' in req.body ? text(req.body, 'lastName', { max: 100 }) : badge.lastName;
   const phone = 'phone' in req.body ? text(req.body, 'phone', { required: false, max: 30 }) : badge.phone;
+  if (phone && !/^[+0-9 ]+$/.test(phone)) throw badRequest('phone mag enkel cijfers, spaties en + bevatten');
 
   transaction(() => {
     db.prepare(`UPDATE badge_owners SET first_name = ?, last_name = ?, phone = ?,
