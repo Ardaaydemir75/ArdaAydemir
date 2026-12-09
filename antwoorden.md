@@ -36,7 +36,7 @@ Bron: <https://www.rfc-editor.org/rfc/rfc9110#section-9.2>
 
 Mijn Angular-app draait op localhost:4200 en mijn API op localhost:3000. Omdat ze verschillende poorten gebruiken, ziet de browser dit als twee verschillende origins. Een origin bestaat namelijk uit het protocol, het adres en de poort. De browser blokkeert het antwoord als de API niet expliciet toestaat dat een andere origin het mag lezen. In Insomnia werkt het wel, omdat Insomnia geen browser is en deze beveiligingsregel niet toepast.
 
-Een preflight is een OPTIONS-request die de browser eerst verstuurt, om te controleren of de echte request is toegestaan. Bij mijn PATCH gebeurt dit omdat PATCH geen eenvoudige HTTP-methode is, en omdat er een Authorization-header wordt meegestuurd.
+Een preflight is een OPTIONS-request die de browser eerst verstuurt, om te controleren of de echte request is toegestaan. Bij de PATCH uit de opdracht gebeurt dit omdat PATCH geen eenvoudige HTTP-methode is, en omdat er een Authorization-header wordt meegestuurd.
 
 Er zijn twee manieren om dit tijdens de ontwikkeling op te lossen:
 
