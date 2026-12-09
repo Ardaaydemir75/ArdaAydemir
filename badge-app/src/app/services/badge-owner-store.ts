@@ -13,7 +13,7 @@ export interface BadgeOwnerFilters {
 // zodat de lijst bewaard blijft als je naar een detailpagina gaat en terugkomt.
 @Service()
 export class BadgeOwnerStore {
-  readonly pageSize = 10;
+  readonly pageSize = 20;
 
   owners = signal<BadgeOwner[]>([]);
   total = signal(0);
