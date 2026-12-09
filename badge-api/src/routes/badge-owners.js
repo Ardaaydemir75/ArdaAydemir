@@ -73,11 +73,14 @@ function readOwner(body) {
   const validUntil = type === 'temporary' ? date(body, 'validUntil') : null;
   if (validUntil && validUntil < validFrom) throw badRequest('validUntil mag niet voor validFrom liggen');
 
+  const phone = text(body, 'phone', { required: false, max: 30 });
+  if (phone && !/^[+0-9 ]+$/.test(phone)) throw badRequest('phone mag enkel cijfers, spaties en + bevatten');
   return {
+  
     firstName: text(body, 'firstName', { max: 100 }),
     lastName: text(body, 'lastName', { max: 100 }),
     email: emailAddress(body),
-    phone: text(body, 'phone', { required: false, max: 30 }),
+       phone: phone,
     type,
     validFrom,
     validUntil,
